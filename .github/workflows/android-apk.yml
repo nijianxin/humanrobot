@@ -50,6 +50,31 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Launch app in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r "$APK_NAME"
+            adb logcat -c
+            adb shell am start -W -n com.humanrobot.simulator/.MainActivity
+            sleep 8
+            if ! adb shell pidof com.humanrobot.simulator >/dev/null; then
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            runtime_log="$(adb logcat -d -s AndroidRuntime:E)"
+            printf '%s\n' "$runtime_log"
+            if printf '%s' "$runtime_log" | grep -q 'FATAL EXCEPTION'; then
+              exit 1
+            fi
+        env:
+          APK_NAME: ${{ github.event.repository.name }}.apk
+
       - name: Send APK to upload server
         env:
           APK_NAME: ${{ github.event.repository.name }}.apk
