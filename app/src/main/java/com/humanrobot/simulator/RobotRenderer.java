@@ -33,10 +33,9 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
             "gl_FragColor=vec4(rgb,uColor.a);}";
     private final RobotState state;
     private final FloatBuffer vertices;
-    private final java.nio.ShortBuffer indexBuffer;
+    private final int vertexCount;
     private final FloatBuffer sphereVertices;
-    private final java.nio.ShortBuffer sphereIndexBuffer;
-    private final int sphereIndexCount;
+    private final int sphereVertexCount;
     private final float[] projection = new float[16];
     private final float[] view = new float[16];
     private final float[] model = new float[16];
@@ -55,22 +54,18 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
 
     RobotRenderer(RobotState state) {
         this.state = state;
-        vertices = ByteBuffer.allocateDirect(CUBE.length * 4)
+        float[] expandedCube = expandVertices(CUBE, FACES);
+        vertices = ByteBuffer.allocateDirect(expandedCube.length * 4)
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
-        vertices.put(CUBE).position(0);
-        ByteBuffer indexBytes = ByteBuffer.allocateDirect(FACES.length * 2).order(ByteOrder.nativeOrder());
-        indexBuffer = indexBytes.asShortBuffer();
-        indexBuffer.put(FACES).position(0);
+        vertices.put(expandedCube).position(0);
+        vertexCount = expandedCube.length / 6;
         float[] sphere = createSphereVertices(16, 12);
         short[] sphereIndices = createSphereIndices(16, 12);
-        sphereVertices = ByteBuffer.allocateDirect(sphere.length * 4)
+        float[] expandedSphere = expandVertices(sphere, sphereIndices);
+        sphereVertices = ByteBuffer.allocateDirect(expandedSphere.length * 4)
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
-        sphereVertices.put(sphere).position(0);
-        ByteBuffer sphereIndexBytes = ByteBuffer.allocateDirect(sphereIndices.length * 2)
-                .order(ByteOrder.nativeOrder());
-        sphereIndexBuffer = sphereIndexBytes.asShortBuffer();
-        sphereIndexBuffer.put(sphereIndices).position(0);
-        sphereIndexCount = sphereIndices.length;
+        sphereVertices.put(expandedSphere).position(0);
+        sphereVertexCount = expandedSphere.length / 6;
     }
 
     void rotateView(float delta) {
@@ -257,7 +252,7 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
         float[] object = parent.clone();
         Matrix.translateM(object, 0, x, y, z);
         Matrix.scaleM(object, 0, sx, sy, sz);
-        drawMesh(object, vertices, indexBuffer, FACES.length, r, g, b, a);
+        drawMesh(object, vertices, vertexCount, r, g, b, a);
     }
 
     private void drawSphere(float[] parent, float x, float y, float z, float radius,
@@ -265,12 +260,11 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
         float[] object = parent.clone();
         Matrix.translateM(object, 0, x, y, z);
         Matrix.scaleM(object, 0, radius * 2f, radius * 2f, radius * 2f);
-        drawMesh(object, sphereVertices, sphereIndexBuffer, sphereIndexCount, r, g, b, a);
+        drawMesh(object, sphereVertices, sphereVertexCount, r, g, b, a);
     }
 
-    private void drawMesh(float[] object, FloatBuffer vertexBuffer,
-                         java.nio.ShortBuffer meshIndices, int indexCount,
-                         float r, float g, float b, float a) {
+    private void drawMesh(float[] object, FloatBuffer vertexBuffer, int meshVertexCount,
+                          float r, float g, float b, float a) {
         if (!Matrix.invertM(inverse, 0, object, 0)) return;
         Matrix.transposeM(normalMatrix, 0, inverse, 0);
         Matrix.multiplyMM(viewModel, 0, view, 0, object, 0);
@@ -285,8 +279,7 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
         vertexBuffer.position(3);
         GLES20.glVertexAttribPointer(normalHandle, 3, GLES20.GL_FLOAT, false, 24, vertexBuffer);
         GLES20.glEnableVertexAttribArray(normalHandle);
-        meshIndices.position(0);
-        GLES20.glDrawElements(GLES20.GL_TRIANGLES, indexCount, GLES20.GL_UNSIGNED_SHORT, meshIndices);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, meshVertexCount);
     }
 
     private static void translateLocal(float[] matrix, float[] offset) {
@@ -392,5 +385,14 @@ final class RobotRenderer implements GLSurfaceView.Renderer {
             }
         }
         return indices;
+    }
+
+    private static float[] expandVertices(float[] source, short[] indices) {
+        float[] expanded = new float[indices.length * 6];
+        for (int i = 0; i < indices.length; i++) {
+            int sourceOffset = indices[i] * 6;
+            System.arraycopy(source, sourceOffset, expanded, i * 6, 6);
+        }
+        return expanded;
     }
 }
