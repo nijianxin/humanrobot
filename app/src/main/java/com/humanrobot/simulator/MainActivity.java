@@ -309,7 +309,7 @@ public final class MainActivity extends Activity {
             }
             getSharedPreferences("robot_sim", MODE_PRIVATE).edit()
                     .putString("last_recording", frames.toString()).apply();
-        } catch (RuntimeException error) {
+        } catch (JSONException | RuntimeException error) {
             new AlertDialog.Builder(this).setMessage("示教动作保存失败：" + error.getMessage())
                     .setPositiveButton("关闭", null).show();
         }
