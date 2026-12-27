@@ -96,6 +96,7 @@ public final class MainActivity extends Activity {
 
         scene = new GLSurfaceView(this);
         scene.setEGLContextClientVersion(2);
+        scene.setPreserveEGLContextOnPause(true);
         renderer = new RobotRenderer(robot);
         scene.setRenderer(renderer);
         scene.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);

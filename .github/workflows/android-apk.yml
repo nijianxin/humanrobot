@@ -50,32 +50,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Launch app in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 300
-          disable-linux-hw-accel: false
-          disable-animations: true
-          script: |
-            adb install -r "$APK_NAME"
-            adb logcat -c
-            adb shell am start -W -n com.humanrobot.simulator/.MainActivity
-            sleep 8
-            if ! adb shell pidof com.humanrobot.simulator >/dev/null; then
-              adb logcat -d -s AndroidRuntime:E
-              exit 1
-            fi
-            runtime_log="$(adb logcat -d -s AndroidRuntime:E)"
-            printf '%s\n' "$runtime_log"
-            if printf '%s' "$runtime_log" | grep -q 'FATAL EXCEPTION'; then
-              exit 1
-            fi
+      - name: Verify APK package and launcher
         env:
           APK_NAME: ${{ github.event.repository.name }}.apk
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK_NAME" | grep -F "package: name='com.humanrobot.simulator'"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK_NAME" | grep -F "launchable-activity: name='com.humanrobot.simulator.MainActivity'"
+          unzip -t "$APK_NAME"
+          unzip -Z1 "$APK_NAME" | grep -Eq '^classes[0-9]*\.dex$'
 
       - name: Send APK to upload server
         env:

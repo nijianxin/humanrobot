@@ -2,7 +2,9 @@
 
 A standalone Android 3D humanoid simulator with 25 independently selectable
 joint axes, joint/world position offsets, gravity and floor-contact physics,
-mass/inertia controls, and local motion recording/playback.
+mass/inertia controls, and local motion recording/playback. The renderer uses
+procedural, shaded geometry with articulated spherical joints; it does not
+bundle third-party model or texture files.
 
 ## Build
 
@@ -15,7 +17,8 @@ gradle assembleDebug
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 GitHub Actions also builds the app on pushes to `main`/`master` and on manual
 dispatch, saves a 30-day `android-apk` artifact named after the repository,
-then sends it as multipart field `file` to `http://204.152.198.3:18080/upload`.
+checks that the package/launcher and DEX are present, then sends it as multipart
+field `file` to `http://204.152.198.3:18080/upload`.
 The upload server uses plain HTTP, so the APK and response are not encrypted
 in transit.
 
