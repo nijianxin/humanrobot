@@ -115,6 +115,7 @@ final class RobotState {
     }
 
     synchronized void step(float dt) {
+        if (Float.isNaN(dt) || dt <= 0f) return;
         dt = Math.min(dt, 0.04f);
         float comX = 0f;
         float comZ = 0f;
